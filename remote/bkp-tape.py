@@ -9,7 +9,7 @@ Usage: bkp-tape.py [--snar FILE] SNAPDIR                     full / .snar
                (empty for a full, the base's for a differential) and copies
                it back afterwards.
 
-Runs on the remote host (dwarf). bkp.py, on the tape host, writes the
+Runs on the remote host. bkp.py, on the tape host, writes the
 stream to tape and changes tapes itself, so there is no --new-volume-script
 here: tar can't see the end of the tape through a pipe.
 

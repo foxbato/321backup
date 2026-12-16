@@ -47,12 +47,12 @@ import time
 
 # Settings come from the shared database (bkpdb.py); configure() loads them.
 # These are the built-in defaults, used only when there is no database.
-TAPE_CHANGER = '/dev/tape/by-id/scsi-1IBM_3573-TL_00X2U78L8208_LL0'
+TAPE_CHANGER = '/dev/tape/by-id/YOUR-CHANGER-ID'
 # Library drives: mtx drive number ("Data Transfer Element N") -> that
 # drive's non-rewinding device.
 DRIVES = {
     0: None,
-    1: '/dev/tape/by-id/scsi-90WT003871-nst',
+    1: '/dev/tape/by-id/YOUR-DRIVE-ID-nst',
 }
 DEFAULT_DRIVE = 1
 MT = '/usr/bin/mt'

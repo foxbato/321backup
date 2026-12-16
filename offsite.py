@@ -22,9 +22,11 @@ bkp-zfs-offsite.sh).
   offsite.py status       newest local snapshot and last offsite copy of each
                           dataset (from the database: the pool stays closed)
   offsite.py open | close open the offsite pool to look at it, close it again
-  offsite.py import [--bkpfs FILE] [--snpfs FILE]
+  offsite.py import [--bkpfs FILE] [--snpfs FILE] [--also DATASET...]
                           make the 'offsite' and 'snapshots' dataset lists
-                          from the old script's bkpfs.txt / snpfs.txt
+                          from an older script's bkpfs.txt / snpfs.txt (one
+                          dataset per word); --also adds datasets to the
+                          snapshot list
 
 Settings (Offsite group on the web Settings page, or bkpdb.py set) hold the
 device, key, pool, iSCSI commands and retention; the datasets are the dataset
@@ -405,7 +407,7 @@ def send_all(only=None, full=False):
 
 
 def parse_retention(text):
-    """[(host, prefix, days)] from 'tank/dvr=8, dwarf:tank=30'."""
+    """[(host, prefix, days)] from 'tank/cctv=8, nas:tank=30'."""
     rules = []
     for part in re.split(r'[,\n]', text or ''):
         part = part.strip()
@@ -587,7 +589,7 @@ def status():
 # --- import of the old script's lists ---------------------------------------
 
 
-def import_lists(bkpfs, snpfs):
+def import_lists(bkpfs, snpfs, extra=None):
     conn = bkpdb.connect()
     try:
         for path, setting, desc in (
@@ -596,8 +598,8 @@ def import_lists(bkpfs, snpfs):
             with open(path) as f:
                 datasets = f.read().split()
             name = bkpdb.settings(conn)[setting]
-            if setting == 'snapshot_fslist' and 'tank/dvr' not in datasets:
-                datasets.append('tank/dvr')      # the old script did it separately
+            if setting == 'snapshot_fslist':
+                datasets += extra or []
             entries = [('local', d, 'zfs') for d in dict.fromkeys(datasets)]
             bkpdb.save_fslist(conn, name, entries, desc)
             say(f'list {name}: {len(entries)} datasets from {path}')
@@ -630,6 +632,8 @@ def main(argv=None):
     i = sub.add_parser('import')
     i.add_argument('--bkpfs', default='/root/bkp/bkpfs.txt')
     i.add_argument('--snpfs', default='/root/bkp/snpfs.txt')
+    i.add_argument('--also', nargs='*', metavar='DATASET',
+                   help='more datasets for the snapshot list')
     args = ap.parse_args(argv)
 
     def stop(signum, frame):
@@ -638,7 +642,7 @@ def main(argv=None):
     try:
         configure()
         if args.cmd == 'import':
-            import_lists(args.bkpfs, args.snpfs)
+            import_lists(args.bkpfs, args.snpfs, args.also)
             return 0
         if args.cmd == 'status':
             rows = status()

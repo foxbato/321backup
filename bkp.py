@@ -6,7 +6,7 @@ Usage: bkp.py [-s SNAPSHOT] HOST LEVEL
        bkp.py HOST LEVEL [SNAPSHOT]          (older form, same meaning)
        bkp.py --source PATH|DATASET@SNAP [--method tar|zfs] HOST oneshot
 
-  HOST         a host from the database (e.g. 'local', 'dwarf'): which
+  HOST         a host from the database (e.g. 'local', 'nas'): which
                entries of the dataset list to back up
   LEVEL        one of:
                  full        full backup (also saves a .snar for 'tar'
@@ -64,17 +64,17 @@ must exist and be older than the source.
 Examples:
   bkp.py local full                          newest snapshot, full
   bkp.py -s 20261101030001 local full        that snapshot, full
-  bkp.py -s 20261201030001 dwarf 20261101030001
+  bkp.py -s 20261201030001 nas 20261101030001
                                              zfs diff differential 1101 -> 1201
-  bkp.py dwarf snar=20261101030001           .snar differential from the
+  bkp.py nas snar=20261101030001           .snar differential from the
                                              1101 backup (full or differential)
   bkp.py --skip-zfs local snar               .snar differential from the latest
                                              backup; skips 'zfs' datasets
   bkp.py -d 0 local full                     full, written in drive 0
   bkp.py --source /srv/scans local oneshot   one-shot of a directory
-  bkp.py --source tank/vm@before-upgrade --method zfs dwarf oneshot
+  bkp.py --source tank/vm@before-upgrade --method zfs nas oneshot
                                              one-shot zfs send of a snapshot
-  bkp.py -t ABC001L8,ABC002L8 -f media dwarf full
+  bkp.py -t ABC001L8,ABC002L8 -f media nas full
                                              full of the datasets in list
                                              'media', on those two tapes only
 
@@ -138,12 +138,12 @@ from collections import namedtuple
 # values below are only the built-in defaults, used when there is no
 # database, so that a backup can still run.
 
-TAPE_CHANGER = '/dev/tape/by-id/scsi-1IBM_3573-TL_00X2U78L8208_LL0'
+TAPE_CHANGER = '/dev/tape/by-id/YOUR-CHANGER-ID'
 # Library drives: mtx drive number ("Data Transfer Element N") -> that
 # drive's non-rewinding device.
 DRIVES = {
     0: None,
-    1: '/dev/tape/by-id/scsi-90WT003871-nst',
+    1: '/dev/tape/by-id/YOUR-DRIVE-ID-nst',
 }
 DEFAULT_DRIVE = 1
 
@@ -159,7 +159,7 @@ DEFAULT_FSLIST = 'tapefs'
 FSLIST_FILE = '/root/bkp/tapefs.txt'   # used when there's no database
 FSLIST = None                          # chosen for this run (-f)
 VOL_DIR = '/root/bkp/tape/vol/'
-SSD_TMP = '/mnt/private/ssdtmp/tmp/'
+SSD_TMP = '/var/tmp/bkp-staging/'
 BKP_DIR = '/.bkp/'
 CHANGE_SCRIPT = '/root/bkp/changetape.py'
 
@@ -185,7 +185,6 @@ REMOTE_TAR = '/root/bkp/bkp-tape.py'
 # Backup hosts: None runs locally, anything else is an ssh destination.
 HOSTS = {
     'local': None,
-    'dwarf': 'dwarf',
 }
 
 try:

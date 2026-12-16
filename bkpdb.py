@@ -56,7 +56,7 @@ SCHEMA_VERSION = 3
 
 # key, type, default, group, description
 SETTINGS = [
-    ('tape_changer', str, '/dev/tape/by-id/scsi-1IBM_3573-TL_00X2U78L8208_LL0',
+    ('tape_changer', str, '/dev/tape/by-id/YOUR-CHANGER-ID',
      'Library', 'Changer device (mtx -f)'),
     ('mtx', str, '/usr/sbin/mtx', 'Library', 'mtx program'),
     ('mt', str, '/usr/bin/mt', 'Library', 'mt program'),
@@ -76,7 +76,7 @@ SETTINGS = [
     ('default_fslist', str, 'tapefs', 'Backup', 'Dataset list used when none is chosen'),
     ('vol_dir', str, '/root/bkp/tape/vol/', 'Backup', 'Tape index files'),
     ('snar_dir', str, '/root/bkp/tape/snar/', 'Backup', '.snar files'),
-    ('ssd_tmp', str, '/mnt/private/ssdtmp/tmp/', 'Backup', "Staging for 'zfs' datasets"),
+    ('ssd_tmp', str, '/var/tmp/bkp-staging/', 'Backup', "Staging for 'zfs' datasets"),
     ('bkp_dir', str, '/.bkp/', 'Backup', 'Differential restore scripts'),
     ('lock_dir', str, '/run/lock/', 'Backup', 'Drive and changer lock files'),
     ('catalog_db', str, '/var/lib/bkpweb/catalog.db', 'Restore',
@@ -89,7 +89,7 @@ SETTINGS = [
      'Dataset list sent to the offsite pool (zfs send -i); the method column is ignored'),
     ('snapshot_fslist', str, 'snapshots', 'Offsite',
      'Dataset list that only gets the daily snapshot (not sent offsite)'),
-    ('offsite_device', str, '/dev/disk/by-uuid/588fb71f-417f-417f-863e-461218fb2e6f',
+    ('offsite_device', str, '/dev/disk/by-uuid/YOUR-OFFSITE-DISK-UUID',
      'Offsite', 'Offsite disk (the LUKS device, appears after the iSCSI login)'),
     ('offsite_key', str, '/root/bkp/bkp.key', 'Offsite', 'LUKS key file'),
     ('offsite_mapper', str, 'bkp', 'Offsite', 'LUKS mapping name (/dev/mapper/NAME)'),
@@ -101,13 +101,13 @@ SETTINGS = [
      'Command run when the offsite disk is missing (blank: none)'),
     ('offsite_logout', str, '/usr/sbin/iscsiadm -m node --logout', 'Offsite',
      'Command run after the pool is exported and the disk closed (blank: none)'),
-    ('offsite_extra', str, '/usr/bin/ssh dwarf /root/bkp/bkp-zfs-dwarf.sh', 'Offsite',
+    ('offsite_extra', str, '', 'Offsite',
      'Command run while the offsite pool is open, after the sends (blank: none)'),
     ('offsite_export_wait', int, 120, 'Offsite',
      'Seconds to keep retrying a busy pool export before forcing it'),
     ('offsite_keep_days', int, 14, 'Offsite',
      'Delete snapshots on the offsite pool older than this (days; 0 = never)'),
-    ('snapshot_retention', str, 'tank/dvr=8, rpool=30, tank=30, ssdpool=30', 'Offsite',
+    ('snapshot_retention', str, 'rpool=30, tank=30', 'Offsite',
      'Delete local snapshots older than DAYS: [host:]dataset-or-pool=DAYS, comma '
      'separated; the most specific match wins'),
     ('snapshot_names', str, r'\d{14}', 'Offsite',
@@ -139,8 +139,8 @@ DIR_KEYS = {'vol_dir', 'snar_dir', 'ssd_tmp', 'bkp_dir', 'lock_dir', 'log_dir',
             'restore_dir'}
 HIDDEN_KEYS = {'web_password_hash'}
 
-DEFAULT_DRIVES = {0: None, 1: '/dev/tape/by-id/scsi-90WT003871-nst'}
-DEFAULT_HOSTS = {'local': '', 'dwarf': 'dwarf'}
+DEFAULT_DRIVES = {0: None, 1: '/dev/tape/by-id/YOUR-DRIVE-ID-nst'}
+DEFAULT_HOSTS = {'local': ''}
 METHODS = ('tar', 'zfs')
 NAME_RE = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,63}')
 DATASET_RE = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.:/+-]{0,255}')
@@ -335,7 +335,7 @@ def set_host(conn, name, ssh):
     if ssh.lower() == 'local':
         ssh = ''
     if ssh and not re.fullmatch(r'[A-Za-z0-9_.@:-]+', ssh):
-        raise DBError('ssh destination: e.g. dwarf or root@dwarf')
+        raise DBError('ssh destination: e.g. nas or root@nas')
     with conn:
         conn.execute('INSERT OR REPLACE INTO hosts VALUES (?, ?)', (name, ssh))
 

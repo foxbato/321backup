@@ -32,7 +32,10 @@ systemctl enable --now bkpweb               # http://HOST:8650/
 ```
 
 Then set the drives, hosts, dataset lists and paths on the Settings and Dataset
-lists pages (or with `bkpdb.py`). For the offsite copy, `offsite.py import`
+lists pages (or with `bkpdb.py`). The defaults are placeholders: at least set
+`tape_changer` and the drive devices (`/dev/tape/by-id/...`), `ssd_tmp`, and for
+the offsite copy `offsite_device`, `offsite_key`, `offsite_pool` and
+`snapshot_retention`. For the offsite copy, `offsite.py import`
 makes the dataset lists from the old `bkpfs.txt` / `snpfs.txt`.
 
 On each remote host: copy `remote/bkp-tape.py` to `/root/bkp/` and make sure

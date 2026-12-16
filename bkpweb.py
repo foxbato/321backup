@@ -2038,7 +2038,7 @@ poll();
         if s['params'].get('kind') == 'offsite':
             return self.offsite_schedule_fields(s, error)
         extra = f"""<div class="row"><div><label>Name</label>
-<input type="text" name="name" value="{e(s['name'])}" placeholder="e.g. Weekly full dwarf"></div>
+<input type="text" name="name" value="{e(s['name'])}" placeholder="e.g. Weekly full nas"></div>
 <div><label>When (cron: minute hour day month weekday, server time)</label>
 <input type="text" name="cron" value="{e(s['cron'])}" placeholder="e.g. 30 3 * * 0  = Sundays 03:30"></div></div>
 <label style="color:var(--fg)"><input type="checkbox" name="enabled" value="1"{' checked' if s['enabled'] else ''}> Enabled</label>
