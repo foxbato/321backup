@@ -1,0 +1,18 @@
+[Unit]
+Description=Tape backup web interface and scheduler (bkpweb)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /root/bkp/bkpweb.py serve
+WorkingDirectory=/root/bkp
+Restart=on-failure
+RestartSec=5
+# On stop, bkpweb cancels running backups (bkp.py records them as failed)
+# and waits for them; give that time before systemd kills what's left.
+KillMode=mixed
+TimeoutStopSec=150
+
+[Install]
+WantedBy=multi-user.target
