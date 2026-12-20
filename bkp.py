@@ -592,7 +592,7 @@ def seek_file(n):
 # op: '+' added, '-' removed, 'M' modified, 'R' renamed
 # kind: zfs diff -F type; '/' is a directory, 'F' a file, '@' a symlink, ...
 # path: relative to the dataset root (old name, for R); new: new name, for R
-Change = namedtuple('Change', 'op kind path new')
+Change = namedtuple('Change', 'op kind path new links', defaults=(None,))
 DIR = '/'
 
 _ESCAPE = re.compile(rb'\\0([0-7]{3})')
@@ -620,8 +620,11 @@ def parse_diff_line(raw, mp):
         return None
     # Split before unescaping: tabs, spaces and newlines in names are escaped.
     fields = raw.split(b'\t')
+    links = None
     if len(fields) == 4 and re.fullmatch(rb'\([+-]\d+\)', fields[3]):
-        # a modified file whose link count changed: 'M F path (-1)'
+        # a file whose link count changed: 'M F path (-1)'. For a removed
+        # hard link the path is the removed name (see link_removals).
+        links = int(fields[3][1:-1])
         fields = fields[:3]
     if len(fields) != 3:
         raise BackupError(f'unexpected zfs diff line: {raw!r}')
@@ -632,7 +635,42 @@ def parse_diff_line(raw, mp):
             raise BackupError(f'unexpected zfs diff rename: {raw!r}')
         return Change(op, kind, relative(unescape(old), mp),
                       relative(unescape(new), mp))
-    return Change(op, kind, relative(unescape(fields[2]), mp), None)
+    return Change(op, kind, relative(unescape(fields[2]), mp), None, links)
+
+
+_MISSING_PY = ('import os, sys\n'
+               'os.chdir(sys.argv[1])\n'
+               'for n in sys.stdin.buffer.read().split(b"\\0"):\n'
+               '    if n and not os.path.lexists(n):\n'
+               '        sys.stdout.buffer.write(n + b"\\0")\n')
+
+
+def link_removals(host, snapdir, changes):
+    """zfs diff shows a removed hard link (the file lives on under another
+    name) as 'M F removed-name (-1)'. Turn those whose name is gone from
+    the new snapshot into removals; keep the rest as modified."""
+    cands = [c for c in changes if c.op == 'M' and c.links and c.links < 0
+             and c.kind != DIR]
+    if not cands:
+        return changes
+    names = b'\0'.join(_encode(c.path) for c in cands)
+    r = subprocess.run(on_host(host, ['python3', '-c', _MISSING_PY, snapdir]),
+                       input=names, capture_output=True)
+    if r.returncode != 0:
+        raise BackupError(f'checking removed hard links in {snapdir}: '
+                          f'{r.stderr.decode(errors="replace").strip()}')
+    gone = {n for n in r.stdout.split(b'\0') if n}
+    out = []
+    for c in changes:
+        if c in cands and _encode(c.path) in gone:
+            out.append(Change('-', c.kind, c.path, None))
+        else:
+            out.append(c)
+    n = sum(1 for c in cands if _encode(c.path) in gone)
+    if n:
+        print(f'{n} removed hard link{"s" if n != 1 else ""} (the files live on '
+              f'under other names)', flush=True)
+    return out
 
 
 def read_diff(host, base, snapshot, mp):
@@ -738,6 +776,7 @@ def _encode(text):
 
 def write_differential(host, base, snapshot, mp, inc_file, script_file):
     changes = read_diff(host, base, snapshot, mp)
+    changes = link_removals(host, snapshot_dir(mp, snapshot.split('@', 1)[1]), changes)
     to_tar, lines = plan_differential(changes)
 
     # Written to a temporary name, then renamed into place: another run of
