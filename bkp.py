@@ -176,7 +176,7 @@ SNAR_FLAGS = ['--no-check-device', '--warning=no-new-directory']
 BLOCK_SIZE = '512'                      # tar -b: 512 x 512 bytes per record
 RECORD = int(BLOCK_SIZE) * 512          # bytes per tape write
 # --totals: tar ends each dataset with "Total bytes written: N (size, rate)".
-TAR_FLAGS = ['--format=posix', '--totals', '-clpvf']  # f: tape device next
+TAR_FLAGS = ['--format=posix', '--totals', '-cpvf']  # f: tape device next
 
 # Script on remote hosts that writes a tar stream to stdout:
 #   bkp-tape.py SNAPDIR [INCFILE SCRIPTFILE]
@@ -781,7 +781,7 @@ EOD = False
 
 def tar_stream_command(members):
     """Local tar writing the archive to stdout (its file list goes to stderr)."""
-    return ['tar', '-b', BLOCK_SIZE, '--format=posix', '-clpvf', '-', *members]
+    return ['tar', '-b', BLOCK_SIZE, '--format=posix', '-cpvf', '-', *members]
 
 
 def write_stream(cmd, host, label, level, index_file, volume, filenum):

@@ -38,7 +38,7 @@ def main(argv):
         return 2
 
     snapdir = args[0]
-    cmd = ['tar', '-b', BLOCK_SIZE, '--format=posix', '-clpvf', '-']
+    cmd = ['tar', '-b', BLOCK_SIZE, '--format=posix', '-cpvf', '-']
     if snar:
         cmd += [*SNAR_FLAGS, '-g', snar]
     cmd += ['-C', snapdir]
