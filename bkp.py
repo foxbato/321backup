@@ -620,6 +620,9 @@ def parse_diff_line(raw, mp):
         return None
     # Split before unescaping: tabs, spaces and newlines in names are escaped.
     fields = raw.split(b'\t')
+    if len(fields) == 4 and re.fullmatch(rb'\([+-]\d+\)', fields[3]):
+        # a modified file whose link count changed: 'M F path (-1)'
+        fields = fields[:3]
     if len(fields) != 3:
         raise BackupError(f'unexpected zfs diff line: {raw!r}')
     op, kind = fields[0].decode(), fields[1].decode()
